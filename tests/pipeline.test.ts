@@ -9,7 +9,7 @@ import { parseLibrary, safeUrl, readLibraries } from '../src/importer.js';
 import { groupEntries, normalizeTitle } from '../src/normalize.js';
 import { deckStatus, findSteamId, parseDate, parseGog, parseRatings, parseReviews, parseSteamDetails, plainText } from '../src/providers.js';
 import { defaultFilters, filterGames, sortGames } from '../src/query.js';
-import { inlineScript, scriptJson } from '../src/serialize.js';
+import { gameDataScript, scriptJson } from '../src/serialize.js';
 import type { Game, SourceEntry, Store } from '../src/types.js';
 
 const source = (store: Store, id: string, title: string): SourceEntry => ({ key: `${store}:${id}`, store, id, title });
@@ -147,7 +147,7 @@ test('embedded data cannot terminate the script element', () => {
   const json = scriptJson(value);
   assert.equal(json.includes('<'), false);
   assert.deepEqual(JSON.parse(json), value);
-  assert.equal(inlineScript('const x = "</script>";').includes('</script>'), false);
+  assert.equal(gameDataScript(value).includes('</script>'), false);
 });
 
 test('HTTP retries a rate-limited response and retains stale data on failure', async () => {

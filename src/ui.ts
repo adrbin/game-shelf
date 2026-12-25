@@ -12,7 +12,18 @@ const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', tex
   if (text !== undefined) node.textContent = text;
   return node;
 };
-const games: Game[] = JSON.parse($('game-data').textContent ?? '[]');
+declare global {
+  interface Window { gameShelfData: Game[] }
+}
+const games = window.gameShelfData;
+if (!Array.isArray(games)) throw new Error('Game data could not be loaded');
+
+if ('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+      .catch(error => console.warn('Offline support could not be enabled', error));
+  });
+}
 const storeNames: Record<Store, string> = { epic: 'Epic Games', gog: 'GOG', nile: 'Amazon Games' };
 const formatNumber = new Intl.NumberFormat();
 const pageSize = 48;

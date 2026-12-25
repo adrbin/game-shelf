@@ -1,6 +1,6 @@
 # Game Shelf
 
-A responsive, searchable dashboard generated from Epic, GOG, and Amazon Games (Nile) library exports. The build produces a standalone `dist/index.html` with its data, styles, and interface embedded.
+A responsive, searchable dashboard generated from Epic, GOG, and Amazon Games (Nile) library exports. The build produces a static site and installable web app in `dist/`.
 
 ## Get started
 
@@ -13,6 +13,26 @@ pnpm serve
 ```
 
 Open the address printed by the server, normally <http://127.0.0.1:4173>. You can also open `dist/index.html` directly in a desktop browser. Artwork is loaded from external stores and requires an internet connection.
+
+## Build output
+
+```text
+dist/
+├── index.html
+├── manifest.webmanifest
+├── sw.js
+└── assets/
+    ├── dashboard-<hash>.css
+    ├── dashboard-<hash>.js
+    ├── game-data.js
+    ├── apple-touch-icon.png
+    ├── icon-192.png
+    └── icon-512.png
+```
+
+The interface assets have content hashes. Rebuilding with changed library data updates only `assets/game-data.js` when the interface is unchanged. Generated files are written only when their contents change.
+
+Deploy the contents of `dist/` together to a static HTTPS host. Serve `game-data.js`, `index.html`, `sw.js`, and the manifest with revalidation or no caching. Hashed dashboard assets can be cached long term. The service worker caches the app shell and uses the network first for game data, falling back to the last cached copy offline. Store artwork remains external and may show placeholders offline. Direct file opening supports the dashboard, but installation and service workers require a secure context.
 
 The first build queries public Steam and GOG endpoints for the entire collection. It can take tens of minutes because requests are throttled. Progress is printed every 25 games. Subsequent builds reuse cached responses in `.cache/metadata`. Steam review summaries expire after one day and other responses after seven days.
 
@@ -56,6 +76,14 @@ pnpm serve --host 0.0.0.0
 
 Open one of the printed network addresses in Safari. The server is available only while the command is running. If the page cannot be reached, check the computer firewall and Wi-Fi client isolation settings. The network option exposes the dashboard to other devices on that network, so use it only on a trusted network.
 
+For installation and offline support on iOS, serve over HTTPS with a certificate trusted by the iPhone or iPad. Plain HTTP over a LAN address does not enable service workers. Use a certificate whose subject alternative name matches the hostname or IP you will open on the device.
+
+```sh
+pnpm serve --host 0.0.0.0 --https-cert /path/to/cert.pem --https-key /path/to/key.pem
+```
+
+Install and trust the issuing certificate authority on the device if using a private CA. Open the matching HTTPS address in Safari, then choose Share → Add to Home Screen and enable Open as Web App if offered. Open the installed app while online once to populate its offline cache. Offline access depends on the device retaining browser storage.
+
 Use `--port 8080` to choose another port. The default server listens on localhost.
 
 ## Metadata and matching
@@ -98,7 +126,8 @@ Use a shared `groupId` to combine entries with different names. Give an entry it
 - `src/providers.ts` retrieves and normalizes store metadata.
 - `src/epic.ts` handles Epic’s fallback product metadata.
 - `src/http.ts` handles throttling, caching, and retries.
-- `src/build.ts` generates the standalone HTML.
+- `src/build.ts` and `src/output.ts` generate the static site and PWA files.
+- `src/sw.template.js` implements offline caching.
 - `src/ui.ts`, `src/query.ts`, and `src/dashboard.css` implement the interface.
 - `tests/` contains unit and browser tests.
 

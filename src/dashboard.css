@@ -15,6 +15,9 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--text); }
+@media (display-mode: standalone) {
+  body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+}
 button, input, select { font: inherit; }
 button, select { cursor: pointer; }
 button, input, select { -webkit-tap-highlight-color: transparent; }

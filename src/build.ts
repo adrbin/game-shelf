@@ -1,11 +1,9 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { build } from 'esbuild';
 import { CachedHttp } from './http.js';
 import { readLibraries, readOverrides } from './importer.js';
 import { groupEntries } from './normalize.js';
 import { enrichGroup } from './providers.js';
-import { inlineScript, scriptJson } from './serialize.js';
+import { writeDashboard } from './output.js';
 import type { Game } from './types.js';
 
 async function main() {
@@ -30,17 +28,7 @@ async function main() {
   }
   await Promise.all(Array.from({ length: 8 }, worker));
   if (process.argv.includes('--cache-only')) return;
-  const client = await build({ entryPoints: ['src/ui.ts'], bundle: true, write: false,
-    format: 'iife', target: ['safari15.4', 'es2022'], minify: true });
-  const css = await readFile('src/dashboard.css', 'utf8');
-  const shell = await readFile('src/shell.html', 'utf8');
-  const data = scriptJson(games);
-  const script = inlineScript(client.outputFiles[0].text);
-  const html = shell.replace('<!-- STYLES -->', () => `<style>${css}</style>`)
-    .replace('<!-- DATA -->', () => `<script id="game-data" type="application/json">${data}</script>`)
-    .replace('<!-- SCRIPT -->', () => `<script>${script}</script>`);
-  await mkdir('dist', { recursive: true });
-  await writeFile('dist/index.html', html);
+  await writeDashboard(games);
   console.log(`Generated dist/index.html with ${games.length} games, ${games.filter(g => g.reviews).length} with Steam reviews.`);
 }
 

@@ -1,5 +1,8 @@
 import { test, expect } from '@playwright/test';
 
+// Keep fixture interception independent of the offline worker.
+test.use({ serviceWorkers: 'block' });
+
 test('search, empty state, reset, sorting and details', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Game library' })).toBeVisible();
@@ -46,14 +49,9 @@ test('age limit excludes conflicting adult and banned ratings', async ({ page, i
     ] },
     { id: '3', title: 'Family game', stores: [], ratings: [{ system: 'PEGI', value: '3', minimumAge: 3 }] },
   ];
-  await page.route('**/', async route => {
-    const response = await route.fetch();
-    const html = await response.text();
-    await route.fulfill({ response, body: html.replace(
-      /(<script id="game-data" type="application\/json">)[\s\S]*?(<\/script>)/,
-      (_, start: string, end: string) => start + JSON.stringify(games) + end,
-    ) });
-  });
+  await page.route('**/assets/game-data.js', route => route.fulfill({
+    contentType: 'text/javascript', body: 'window.gameShelfData = ' + JSON.stringify(games) + ';',
+  }));
   await page.goto('/');
   await expect(page.locator('.game-card')).toHaveCount(3);
   if (isMobile) await page.getByRole('button', { name: 'Filters', exact: true }).click();

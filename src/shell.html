@@ -4,7 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#10141e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Game Shelf">
   <title>Game Shelf · Library</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="./assets/icon-192.png">
   <!-- STYLES -->
 </head>
 <body>
@@ -102,7 +108,7 @@
     <button id="close-details" class="close-details" type="button" aria-label="Close game details">×</button>
     <div id="detail-content"></div>
   </dialog>
-  <!-- DATA -->
+  <script defer src="./assets/game-data.js"></script>
   <!-- SCRIPT -->
 </body>
 </html>
