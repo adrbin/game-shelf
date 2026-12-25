@@ -24,15 +24,15 @@ dist/
 └── assets/
     ├── dashboard-<hash>.css
     ├── dashboard-<hash>.js
-    ├── game-data.js
+    ├── game-data-<hash>.js
     ├── apple-touch-icon.png
     ├── icon-192.png
     └── icon-512.png
 ```
 
-The interface assets have content hashes. Rebuilding with changed library data updates only `assets/game-data.js` when the interface is unchanged. Generated files are written only when their contents change.
+Interface assets and game data have content hashes. Changing library data creates a new game-data filename and updates `index.html` and `sw.js` to reference it. Unchanged assets are written only when their contents change.
 
-Deploy the contents of `dist/` together to a static HTTPS host. Serve `game-data.js`, `index.html`, `sw.js`, and the manifest with revalidation or no caching. Hashed dashboard assets can be cached long term. The service worker caches the app shell and uses the network first for game data, falling back to the last cached copy offline. Store artwork remains external and may show placeholders offline. Direct file opening supports the dashboard, but installation and service workers require a secure context.
+Deploy the contents of `dist/` together to a static HTTPS host, uploading assets before `index.html` and `sw.js`. Serve `index.html`, `sw.js`, and the manifest with revalidation or no caching. Hashed dashboard and game-data assets can be cached long term. Retain old hashed assets on the host while older pages may still be cached. The service worker checks the network for page navigation and falls back to the cached app shell and matching game data offline. Its registration URL includes the build version to avoid stale intermediary caches. Store artwork remains external and may show placeholders offline. Direct file opening supports the dashboard, but installation and service workers require a secure context.
 
 The first build queries public Steam and GOG endpoints for the entire collection. It can take tens of minutes because requests are throttled. Progress is printed every 25 games. Subsequent builds reuse cached responses in `.cache/metadata`. Steam review summaries expire after one day and other responses after seven days.
 

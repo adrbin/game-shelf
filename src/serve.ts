@@ -40,7 +40,7 @@ const handler: RequestListener = async (request, response) => {
     const body = await readFile(resolve('dist', file));
     response.writeHead(200, {
       'Content-Type': mime[extname(file)],
-      'Cache-Control': /^assets\/dashboard-[a-f0-9]{16}\.(css|js)$/.test(file)
+      'Cache-Control': /^assets\/(?:dashboard-[a-f0-9]{16}\.(?:css|js)|game-data-[a-f0-9]{16}\.js)$/.test(file)
         ? 'public, max-age=31536000, immutable' : 'no-store',
       'X-Content-Type-Options': 'nosniff',
     });

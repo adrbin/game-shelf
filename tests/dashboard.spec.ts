@@ -47,7 +47,7 @@ test('Steam ownership filters and links work without duplicate store links', asy
       { key: 'gog:demo', store: 'gog', id: 'demo', title: 'GOG Only' },
     ] },
   ];
-  await page.route('**/assets/game-data.js', route => route.fulfill({
+  await page.route('**/assets/game-data-*.js', route => route.fulfill({
     contentType: 'text/javascript', body: 'window.gameShelfData = ' + JSON.stringify(games) + ';',
   }));
   await page.goto('/');
@@ -79,7 +79,7 @@ test('age limit excludes conflicting adult and banned ratings', async ({ page, i
     ] },
     { id: '3', title: 'Family game', stores: [], ratings: [{ system: 'PEGI', value: '3', minimumAge: 3 }] },
   ];
-  await page.route('**/assets/game-data.js', route => route.fulfill({
+  await page.route('**/assets/game-data-*.js', route => route.fulfill({
     contentType: 'text/javascript', body: 'window.gameShelfData = ' + JSON.stringify(games) + ';',
   }));
   await page.goto('/');

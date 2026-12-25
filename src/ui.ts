@@ -19,8 +19,13 @@ const games = window.gameShelfData;
 if (!Array.isArray(games)) throw new Error('Game data could not be loaded');
 
 if ('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:') {
+  const workerVersion = document.querySelector<HTMLMetaElement>('meta[name="game-shelf-worker"]')?.content;
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  if (hadController) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+  }
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./sw.js' + (workerVersion ? '?v=' + workerVersion : ''), { updateViaCache: 'none' })
       .catch(error => console.warn('Offline support could not be enabled', error));
   });
 }
