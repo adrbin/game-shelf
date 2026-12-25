@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10141e">
+  <title>Game Shelf · Library</title>
+  <!-- STYLES -->
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none"><path d="M5 10 16 4l11 6-11 6L5 10Z M5 16l11 6 11-6 M5 22l11 6 11-6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <span>Game Shelf</span>
+    </div>
+    <span class="top-caption">Personal collection</span>
+  </header>
+  <div id="filter-backdrop" class="filter-backdrop" hidden></div>
+  <div class="layout">
+    <aside id="filters" class="sidebar" aria-label="Game filters">
+      <div class="filter-heading"><h2>Filters</h2><button id="reset" class="text-button" type="button">Reset all</button></div>
+      <fieldset class="filter-section">
+        <legend>Stores</legend>
+        <label class="check"><input type="checkbox" name="store" value="epic"><span class="store-dot epic"></span>Epic Games</label>
+        <label class="check"><input type="checkbox" name="store" value="gog"><span class="store-dot gog"></span>GOG</label>
+        <label class="check"><input type="checkbox" name="store" value="nile"><span class="store-dot nile"></span>Amazon Games</label>
+      </fieldset>
+      <div class="filter-section">
+        <label for="content-type">Content type</label>
+        <select id="content-type"><option value="">All entries</option><option value="game">Games</option>
+          <option value="addon">Add-ons</option><option value="other">Other</option><option value="unknown">Unknown</option></select>
+      </div>
+      <div class="filter-section">
+        <label for="genre">Genre</label>
+        <select id="genre"><option value="">All genres</option></select>
+      </div>
+      <div class="filter-section">
+        <label for="platform">Compatibility</label>
+        <select id="platform">
+          <option value="">All platforms</option>
+          <option value="windows">Windows</option><option value="mac">Mac</option>
+          <option value="deck-verified">Steam Deck verified</option><option value="deck-playable">Deck playable or verified</option>
+        </select>
+      </div>
+      <div class="filter-section">
+        <label for="rating-system">Age rating</label>
+        <select id="rating-system"><option value="">All systems</option></select>
+        <label class="sub-label" for="max-age">Maximum age rating</label>
+        <select id="max-age"><option value="">Any age</option></select>
+      </div>
+      <div class="filter-section">
+        <span class="field-label">Release year</span>
+        <div class="year-fields">
+          <input id="year-from" type="number" inputmode="numeric" min="1900" max="2100" placeholder="From" aria-label="Release year from">
+          <span aria-hidden="true">–</span>
+          <input id="year-to" type="number" inputmode="numeric" min="1900" max="2100" placeholder="To" aria-label="Release year to">
+        </div>
+      </div>
+      <div class="filter-section">
+        <label for="min-score">Steam score</label>
+        <select id="min-score">
+          <option value="">Any score</option><option value="50">50% and up</option>
+          <option value="70">70% and up</option><option value="80">80% and up</option>
+          <option value="90">90% and up</option><option value="95">95% and up</option>
+        </select>
+      </div>
+      <button id="close-filters" type="button" class="secondary mobile-close">Done</button>
+    </aside>
+    <main>
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow"><span class="eyebrow-line"></span> COLLECTION OVERVIEW</p>
+        <h1 id="page-title">Game library</h1>
+        <p class="intro-description">Explore your collection across stores, platforms, and genres.</p>
+        <div id="stats" class="stats" aria-label="Collection statistics"></div>
+      </section>
+      <section class="collection" aria-label="Games">
+        <div class="toolbar">
+          <div class="search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2"/><path d="m16 16 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <input id="search" type="search" placeholder="Search games, genres, developers…" aria-label="Search games">
+          </div>
+          <button id="toggle-filters" class="secondary mobile-toggle" type="button" aria-controls="filters" aria-expanded="false">Filters</button>
+          <select id="sort" aria-label="Sort games">
+            <option value="title-asc">Title A–Z</option><option value="title-desc">Title Z–A</option>
+            <option value="year-desc">Newest first</option><option value="year-asc">Oldest first</option>
+            <option value="score-desc">Highest score</option><option value="score-asc">Lowest score</option>
+            <option value="reviews-desc">Most reviews</option><option value="reviews-asc">Fewest reviews</option>
+          </select>
+        </div>
+        <div class="results-heading"><h2>Collection</h2><p id="result-count" role="status" aria-live="polite"></p></div>
+        <div id="active-filters" class="active-filters"></div>
+        <div id="games" class="game-grid"></div>
+        <div id="empty" class="empty" hidden><h3>No matching games</h3><p>Try changing your search or filters.</p><button id="empty-reset" class="secondary" type="button">Clear filters</button></div>
+        <button id="more" class="secondary more" type="button" hidden>Show more games</button>
+      </section>
+    </main>
+  </div>
+  <dialog id="details" aria-labelledby="detail-title">
+    <button id="close-details" class="close-details" type="button" aria-label="Close game details">×</button>
+    <div id="detail-content"></div>
+  </dialog>
+  <!-- DATA -->
+  <!-- SCRIPT -->
+</body>
+</html>
