@@ -13,21 +13,8 @@ const string = (value: unknown): string | undefined => typeof value === 'string'
 const number = (value: unknown): number | undefined => typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 const https = (value: unknown) => safeUrl(typeof value === 'string' && value.startsWith('//') ? 'https:' + value : value);
 
-// Store descriptions are HTML. Keep only plain text, including common entities.
-export function plainText(value: unknown): string | undefined {
-  const raw = string(value);
-  if (!raw) return undefined;
-  return raw.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos|nbsp|rsquo|ndash|mdash);/gi, (whole, entity: string) => {
-      const named: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '’', ndash: '–', mdash: '—' };
-      if (entity[0] === '#') {
-        const n = entity[1].toLowerCase() === 'x' ? parseInt(entity.slice(2), 16) : Number(entity.slice(1));
-        return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : whole;
-      }
-      return named[entity.toLowerCase()] ?? whole;
-    }).replace(/\s+/g, ' ').trim() || undefined;
-}
+export { plainText } from './text.js';
+import { plainText } from './text.js';
 
 export function parseRatings(value: unknown): Rating[] {
   const ratings: Rating[] = [];
@@ -85,7 +72,7 @@ export function parseSteamDetails(value: unknown, id: number, title: string, exp
   const names = (v: unknown) => Array.isArray(v) ? v.map(string).filter((s): s is string => !!s).join(', ') || undefined : undefined;
   const critic = number(object(data.metacritic).score);
   return { contentType: data.type === 'game' ? 'game' : data.type === 'dlc' ? 'addon' : 'other',
-    description: plainText(data.short_description), longDescription: plainText(data.about_the_game), artwork: https(data.header_image),
+    description: plainText(data.short_description) ?? plainText(data.about_the_game), longDescription: plainText(data.about_the_game), artwork: https(data.header_image),
     releaseDate, releaseSource: releaseDate ? 'Steam' : undefined, genres, developer: names(data.developers), publisher: names(data.publishers),
     ratings: parseRatings(data.ratings), platforms: parsePlatforms(data.platforms), platformSource: 'Steam',
     criticScore: critic && critic <= 100 ? critic : undefined, steamAppId: id,
@@ -109,7 +96,7 @@ export function parseGog(value: unknown): { metadata: GameMetadata; url?: string
   const platforms = parsePlatforms(data.content_system_compatibility, 'osx');
   const releaseDate = parseDate(string(data.release_date));
   return { metadata: { contentType: data.game_type === 'game' ? 'game' : data.game_type === 'dlc' ? 'addon' : data.game_type ? 'other' : undefined,
-    description: plainText(object(data.description).lead), longDescription: plainText(object(data.description).full),
+    description: plainText(object(data.description).lead) ?? plainText(object(data.description).full), longDescription: plainText(object(data.description).full),
     artwork: https(images.background) ?? https(images.logo2x), releaseDate, releaseSource: releaseDate ? 'GOG' : undefined, metadataSource: 'GOG',
     platforms, platformSource: 'GOG' },
     url: safeUrl(object(data.links).product_card), releaseDate, platforms };
@@ -124,7 +111,7 @@ function fillMissing(primary: GameMetadata, fallback: GameMetadata): GameMetadat
 }
 
 export async function enrichGroup(group: GameGroup, http: CachedHttp, overrides: Overrides): Promise<Game> {
-  const stores: StoreEntry[] = group.entries.map(entry => ({ ...entry }));
+  const stores: StoreEntry[] = group.entries.map(({ metadata: _metadata, ...entry }) => entry);
   let metadata: GameMetadata = {};
   for (const store of stores.filter(s => s.store === 'gog' && /^\d+$/.test(s.id))) {
     const raw = await http.get<unknown>(`https://api.gog.com/products/${store.id}?expand=description`, WEEK);
@@ -174,6 +161,14 @@ export async function enrichGroup(group: GameGroup, http: CachedHttp, overrides:
       const fallback = await fetchEpic(epic.url, epic.title, http);
       if (fallback) metadata = fillMissing(metadata, fallback);
     }
+  }
+  // Launcher exports often contain artwork and descriptions even when a store
+  // endpoint has removed the product or does not recognize its slug.
+  for (const entry of group.entries) {
+    if (entry.metadata) metadata = fillMissing(metadata, entry.metadata);
+  }
+  if (!metadata.artwork && steamId) {
+    metadata.artwork = `https://cdn.akamai.steamstatic.com/steam/apps/${steamId}/header.jpg`;
   }
   for (const override of manual) if (override.metadata) metadata = { ...metadata, ...override.metadata };
   return { id: group.id, title: group.title, stores, ...metadata };

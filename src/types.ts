@@ -10,6 +10,7 @@ export interface SourceEntry {
   id: string;
   title: string;
   url?: string;
+  metadata?: GameMetadata;
 }
 
 export interface StoreEntry extends SourceEntry {

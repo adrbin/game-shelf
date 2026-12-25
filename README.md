@@ -53,7 +53,7 @@ The Steam CSV requires `Game` and `App ID` columns. Other columns, including pla
 
 Generated dashboards contain your collection and should remain private unless you intentionally share them. Metadata lookups send public Steam App IDs to Steam, and the dashboard loads artwork from external stores. The generated site and metadata cache are ignored by Git, but publishing `dist/` makes its collection data available to visitors.
 
-The importer reads titles, store IDs, and available store links. Installation folders, executable paths, save locations, and other local metadata are ignored. Every source entry remains represented, including add-ons and other non-game items present in an export. The content type filter uses classifications returned by the external stores.
+The importer reads titles, store IDs, store links, and available public-facing artwork, descriptions, developers, publishers, and genres from launcher exports. Installation folders, executable paths, save locations, and other local metadata are ignored. Every source entry remains represented, including add-ons and other non-game items present in an export. The content type filter uses classifications returned by the external stores.
 
 Exact normalized titles are grouped across stores when each store has at most one matching entry. Editions with different names remain separate. Identical titles within one store are treated as ambiguous and remain separate until corrected.
 
@@ -94,6 +94,8 @@ Use `--port 8080` to choose another port. The default server listens on localhos
 ## Metadata and matching
 
 Steam supplies available descriptions, artwork, genres, release dates, platform information, age ratings, critic scores, and the Steam store link. GOG supplies product artwork, descriptions, release dates, platform support, and product links. For Epic entries still missing artwork or descriptions, the build also checks Epic’s public store content endpoint and accepts only a matching edition title. The Steam Deck compatibility report describes the Steam version. Platform support can differ across store editions.
+
+When store responses lack information, the build uses public-facing fields from the library export as a fallback. Steam entries can also use the app’s standard header image when details are unavailable. Descriptions remain empty when no source supplies one.
 
 Steam review totals and positive percentages come from the anonymous [GetAppReviews API](https://partner.steamgames.com/doc/webAPI/IUserReviewsService). The percentage is the share of positive reviews, rounded to the nearest whole percent. The query includes all languages and Steam purchases. It is separate from the Metacritic score. No API key is needed.
 

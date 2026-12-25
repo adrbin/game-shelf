@@ -1,6 +1,7 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { Overrides, SourceEntry, Store } from './types.js';
+import type { GameMetadata, Overrides, SourceEntry, Store } from './types.js';
+import { plainText } from './text.js';
 
 const formats: Record<string, { store: Store; list: string }> = {
   'legendary_library.json': { store: 'epic', list: 'library' },
@@ -72,6 +73,24 @@ export function safeUrl(value: unknown): string | undefined {
   } catch { return undefined; }
 }
 
+// Keep only public-facing fields from launcher exports.
+function exportMetadata(row: Record<string, unknown>, store: Store): GameMetadata | undefined {
+  const extra = row.extra && typeof row.extra === 'object' ? row.extra as Record<string, unknown> : {};
+  const about = extra.about && typeof extra.about === 'object' ? extra.about as Record<string, unknown> : {};
+  const longDescription = plainText(about.description);
+  const description = plainText(row.description) ?? plainText(about.shortDescription) ?? longDescription;
+  const artwork = safeUrl(row.art_background) ?? safeUrl(row.art_cover) ?? safeUrl(row.art_square);
+  const developer = plainText(row.developer);
+  const publisher = plainText(row.publisher);
+  const genres = Array.isArray(extra.genres) ? extra.genres.map(plainText).filter((v): v is string => !!v) : undefined;
+  const date = typeof extra.releaseDate === 'string' ? /^(\d{4}-\d{2}-\d{2})(?:T|$)/.exec(extra.releaseDate)?.[1] : undefined;
+  const releaseDate = date && !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date ? date : undefined;
+  if (!description && !artwork && !developer && !publisher && !genres?.length && !releaseDate) return undefined;
+  return { description, longDescription, artwork, developer, publisher, genres, releaseDate,
+    releaseSource: releaseDate ? 'Library export' : undefined,
+    metadataSource: store === 'epic' ? 'Epic Games library' : store === 'gog' ? 'GOG library' : 'Amazon Games library' };
+}
+
 export function parseLibrary(filename: string, data: unknown): SourceEntry[] {
   const format = formats[filename];
   if (!format) throw new Error(`Unsupported library file ${filename}`);
@@ -89,8 +108,9 @@ export function parseLibrary(filename: string, data: unknown): SourceEntry[] {
     if (seen.has(key)) throw new Error(`Duplicate store identifier ${key}`);
     seen.add(key);
     const extra = row.extra as Record<string, unknown> | undefined;
+    const metadata = exportMetadata(row, format.store);
     return { key, store: format.store, id, title: row.title.trim(),
-      url: safeUrl(row.store_url) ?? safeUrl(extra?.storeUrl) };
+      url: safeUrl(row.store_url) ?? safeUrl(extra?.storeUrl), ...(metadata ? { metadata } : {}) };
   });
 }
 

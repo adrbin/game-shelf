@@ -7,7 +7,7 @@ import { CachedHttp } from '../src/http.js';
 import { epicSlug, parseEpic } from '../src/epic.js';
 import { parseLibrary, safeUrl, readLibraries } from '../src/importer.js';
 import { groupEntries, normalizeTitle } from '../src/normalize.js';
-import { deckStatus, findSteamId, parseDate, parseGog, parseRatings, parseReviews, parseSteamDetails, plainText } from '../src/providers.js';
+import { deckStatus, enrichGroup, findSteamId, parseDate, parseGog, parseRatings, parseReviews, parseSteamDetails, plainText } from '../src/providers.js';
 import { defaultFilters, filterGames, sortGames } from '../src/query.js';
 import { gameDataScript, scriptJson } from '../src/serialize.js';
 import type { Game, SourceEntry, Store } from '../src/types.js';
@@ -17,7 +17,7 @@ const game = (id: string, title: string, extra: Partial<Game> = {}): Game => ({
   id, title, stores: [source('gog', id, title)], ...extra,
 });
 
-test('all export formats import identity only and reject invalid data', () => {
+test('all export formats import public fields and reject invalid data', () => {
   const row = { title: 'Example', app_name: '123', store_url: 'https://example.com/game', install: { path: '/private' } };
   for (const [file, field, store] of [
     ['legendary_library.json', 'library', 'epic'],
@@ -85,6 +85,37 @@ test('Steam identity matching requires an unambiguous exact title', () => {
   assert.equal(parsed.platforms?.windows, true);
   assert.equal(parsed.ratings?.[0].minimumAge, 12);
   assert.equal(parsed.criticScore, 85);
+});
+
+test('launcher artwork and descriptions survive unavailable store APIs', async () => {
+  const [entry] = parseLibrary('legendary_library.json', { library: [{
+    app_name: 'example', title: 'Example', art_cover: 'https://images.example.com/cover.jpg',
+    developer: 'Studio', extra: { about: { description: '<p>A &amp; B</p>' }, genres: ['Adventure'] },
+    install: { path: '/private' },
+  }] });
+  const http = new CachedHttp({ directory: '/unused', offline: true });
+  const [group] = groupEntries([entry], {});
+  const result = await enrichGroup(group, http, {});
+  assert.equal(result.description, 'A & B');
+  assert.equal(result.artwork, 'https://images.example.com/cover.jpg');
+  assert.equal(result.developer, 'Studio');
+  assert.deepEqual(result.genres, ['Adventure']);
+  assert.equal(result.metadataSource, 'Epic Games library');
+  assert.equal('metadata' in result.stores[0], false);
+  assert.equal('install' in result.stores[0], false);
+  const overridden = await enrichGroup(group, http, { 'epic:example': { metadata: { description: 'Manual' } } });
+  assert.equal(overridden.description, 'Manual');
+});
+
+test('export metadata rejects unsafe artwork and Steam IDs provide a cover fallback', async () => {
+  const [entry] = parseLibrary('nile_library.json', { library: [{
+    app_name: 'example', title: 'Example', art_cover: 'javascript:alert(1)', description: '<script>bad()</script>',
+  }] });
+  assert.equal(entry.metadata, undefined);
+  const [group] = groupEntries([source('steam', '123', 'Example')], {});
+  const result = await enrichGroup(group, new CachedHttp({ directory: '/unused', offline: true }), {});
+  assert.equal(result.artwork, 'https://cdn.akamai.steamstatic.com/steam/apps/123/header.jpg');
+  assert.equal(result.description, undefined);
 });
 
 test('ratings, review summaries, dates, GOG and Deck data are normalized', () => {
