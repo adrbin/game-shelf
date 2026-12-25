@@ -24,7 +24,7 @@ if ('serviceWorker' in navigator && window.isSecureContext && location.protocol 
       .catch(error => console.warn('Offline support could not be enabled', error));
   });
 }
-const storeNames: Record<Store, string> = { epic: 'Epic Games', gog: 'GOG', nile: 'Amazon Games' };
+const storeNames: Record<Store, string> = { epic: 'Epic Games', gog: 'GOG', nile: 'Amazon Games', steam: 'Steam' };
 const formatNumber = new Intl.NumberFormat();
 const pageSize = 48;
 let limit = pageSize;
@@ -152,11 +152,12 @@ function showDetails(game: Game) {
     const query = encodeURIComponent(store.title);
     const fallback = store.store === 'epic' ? `https://store.epicgames.com/en-US/browse?q=${query}`
       : store.store === 'gog' ? `https://www.gog.com/en/games?search=${query}`
+      : store.store === 'steam' ? `https://store.steampowered.com/app/${store.id}/`
       : 'https://gaming.amazon.com/home';
     link(store.url ? storeNames[store.store] : `${storeNames[store.store]} · ${store.store === 'nile' ? 'Library' : 'Search'}`, store.url ?? fallback);
   }
   if (game.stores.some(store => store.store === 'nile')) link('Browse Amazon Luna', 'https://luna.amazon.com/');
-  if (game.steamUrl) link('Steam store', game.steamUrl);
+  if (game.steamUrl && !game.stores.some(store => store.store === 'steam')) link('Steam store', game.steamUrl);
   linkSection.append(links);
   if (game.stores.some(store => store.store === 'nile')) {
     linkSection.append(make('p', '', 'Luna availability is unverified. Nile entries come from Amazon Games.'));

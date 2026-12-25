@@ -1,4 +1,4 @@
-export type Store = 'epic' | 'gog' | 'nile';
+export type Store = 'epic' | 'gog' | 'nile' | 'steam';
 export type DeckStatus = 'verified' | 'playable' | 'unsupported' | 'unknown';
 export type Platforms = { windows?: boolean; mac?: boolean; linux?: boolean };
 export type Rating = { system: string; value: string; minimumAge?: number; descriptors?: string; generated?: boolean };

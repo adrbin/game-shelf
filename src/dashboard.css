@@ -53,6 +53,7 @@ input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--accent); m
 .epic { --store-color: #b6a4ff; }
 .gog { --store-color: #f0a8e8; }
 .nile { --store-color: #ffd18c; }
+.steam { --store-color: #86c5f4; }
 .store-dot { background: var(--store-color); }
 select, input[type=number], .search-wrap {
   border: 1px solid var(--border); border-radius: 9px; background: var(--panel); color: var(--text);

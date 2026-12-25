@@ -37,6 +37,36 @@ test('store filters work on desktop and mobile', async ({ page, isMobile }) => {
   await expect(page.getByRole('button', { name: 'Remove GOG filter' })).toHaveCount(0);
 });
 
+test('Steam ownership filters and links work without duplicate store links', async ({ page, isMobile }) => {
+  const games = [
+    { id: 'epic:demo', title: 'Shared Game', stores: [
+      { key: 'epic:demo', store: 'epic', id: 'demo', title: 'Shared Game' },
+      { key: 'steam:123', store: 'steam', id: '123', title: 'Shared Game', url: 'https://store.steampowered.com/app/123/' },
+    ], steamUrl: 'https://store.steampowered.com/app/123/' },
+    { id: 'gog:demo', title: 'GOG Only', stores: [
+      { key: 'gog:demo', store: 'gog', id: 'demo', title: 'GOG Only' },
+    ] },
+  ];
+  await page.route('**/assets/game-data.js', route => route.fulfill({
+    contentType: 'text/javascript', body: 'window.gameShelfData = ' + JSON.stringify(games) + ';',
+  }));
+  await page.goto('/');
+  await expect(page.locator('.game-card')).toHaveCount(2);
+  if (isMobile) await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  await page.getByLabel('Steam', { exact: true }).check();
+  if (isMobile) await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('.game-card')).toHaveCount(1);
+  await expect(page.locator('.game-card .badges')).toContainText('Steam');
+  await page.getByRole('button', { name: /View details for Shared Game/ }).click();
+  const steamLink = page.getByRole('dialog').getByRole('link', { name: 'Steam', exact: true });
+  await expect(steamLink).toHaveCount(1);
+  await expect(steamLink).toHaveAttribute('href', 'https://store.steampowered.com/app/123/');
+  await expect(page.getByRole('link', { name: 'Steam store', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Close game details' }).click();
+  await page.getByRole('button', { name: 'Remove Steam filter' }).click();
+  await expect(page.locator('.game-card')).toHaveCount(2);
+});
+
 test('age limit excludes conflicting adult and banned ratings', async ({ page, isMobile }) => {
   const games = [
     { id: '1', title: 'Banned 18+', stores: [], ratings: [

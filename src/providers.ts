@@ -137,18 +137,30 @@ export async function enrichGroup(group: GameGroup, http: CachedHttp, overrides:
   }
   const manual = group.entries.map(entry => overrides[entry.key]).filter(Boolean);
   const ids = [...new Set(manual.map(o => o.steamAppId).filter((id): id is number => id !== undefined))];
-  if (ids.length > 1) throw new Error(`Conflicting Steam IDs for ${group.title}`);
-  let steamId: number | undefined = ids[0];
+  const ownedIds = stores.filter(s => s.store === 'steam').map(s => Number(s.id));
+  const knownIds = [...new Set([...ownedIds, ...ids])];
+  if (knownIds.length > 1) throw new Error(`Conflicting Steam IDs for ${group.title}`);
+  let steamId: number | undefined = knownIds[0];
   if (!steamId && !group.ambiguousTitle) {
     const search = new URL('https://store.steampowered.com/api/storesearch/');
     search.search = new URLSearchParams({ term: group.title, l: 'english', cc: 'US' }).toString();
     steamId = findSteamId(group.title, await http.get(search.href, WEEK));
   }
   if (steamId) {
+    if (ownedIds.length) {
+      metadata.steamAppId = steamId;
+      metadata.steamUrl = `https://store.steampowered.com/app/${steamId}/`;
+    }
     const details = await http.get(`https://store.steampowered.com/api/appdetails?appids=${steamId}&cc=us&l=english`, WEEK);
-    const steam = parseSteamDetails(details, steamId, group.title, ids.length > 0);
+    const steam = parseSteamDetails(details, steamId, group.title, knownIds.length > 0);
     if (steam) {
       metadata = fillMissing(steam, metadata);
+      for (const store of stores.filter(s => s.store === 'steam')) {
+        store.releaseDate = steam.releaseDate;
+        store.platforms = steam.platforms;
+      }
+    }
+    if (steam || ownedIds.length) {
       const input = encodeURIComponent(JSON.stringify({ appid: steamId, languages: ['all'], review_type: 0, purchase_type: 0, num_per_page: 1 }));
       const reviews = await http.get(`https://api.steampowered.com/IUserReviewsService/GetAppReviews/v1/?input_json=${input}`, DAY, parseReviews);
       const deck = await http.get(`https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=${steamId}`, WEEK);
