@@ -39,13 +39,19 @@ export function parseLibrary(filename: string, data: unknown): SourceEntry[] {
 }
 
 export async function readLibraries(directory: string): Promise<SourceEntry[]> {
-  const names = (await readdir(directory)).filter(name => name in formats).sort();
+  const files = new Set(await readdir(directory));
+  const names = Object.keys(formats).sort().flatMap(name => {
+    const example = name.replace(/\.json$/, '.example.json');
+    if (files.has(name)) return [{ name, file: name }];
+    if (files.has(example)) return [{ name, file: example }];
+    return [];
+  });
   if (!names.length) throw new Error(`No supported library exports in ${directory}`);
-  const lists = await Promise.all(names.map(async name => {
-    const content = await readFile(join(directory, name), 'utf8');
+  const lists = await Promise.all(names.map(async ({ name, file }) => {
+    const content = await readFile(join(directory, file), 'utf8');
     let data: unknown;
     try { data = JSON.parse(content); }
-    catch { throw new Error(`Invalid JSON in ${name}`); }
+    catch { throw new Error(`Invalid JSON in ${file}`); }
     return parseLibrary(name, data);
   }));
   return lists.flat();

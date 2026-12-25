@@ -18,13 +18,15 @@ The first build queries public Steam and GOG endpoints for the entire collection
 
 ## Update the library
 
-Replace the exports in `libraries/` and run `pnpm build` again.
+The repository includes sample `*.example.json` exports in `libraries/` with real game titles and synthetic store IDs. To use your own library, place each export under its local filename below and run `pnpm build` again. The importer prefers the local file for each store and uses the example when the local file is absent. The local filenames are ignored by Git, so the examples remain safe to commit.
 
 | Export | Store |
 |---|---|
 | `legendary_library.json` | Epic Games |
 | `gog_library.json` | GOG |
 | `nile_library.json` | Amazon Games |
+
+For example, `libraries/gog_library.json` overrides `libraries/gog_library.example.json`. To return to the sample, move or remove the local export. Keep the `.example.json` files free of private data. Generated `dist/` and `.cache/` files are also ignored.
 
 The importer reads titles, store IDs, and available store links. Installation folders, executable paths, save locations, and other local metadata are ignored. Every source entry remains represented, including add-ons and other non-game items present in an export. The content type filter uses classifications returned by the external stores.
 

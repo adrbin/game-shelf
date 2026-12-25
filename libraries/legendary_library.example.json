@@ -1,0 +1,6 @@
+{
+  "library": [
+    { "app_name": "example-epic-001", "title": "Cyberpunk 2077" },
+    { "app_name": "example-epic-002", "title": "Control" }
+  ]
+}

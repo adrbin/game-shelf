@@ -1,0 +1,6 @@
+{
+  "library": [
+    { "app_name": "example-nile-001", "title": "Control" },
+    { "app_name": "example-nile-002", "title": "Fallout: New Vegas" }
+  ]
+}

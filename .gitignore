@@ -4,3 +4,6 @@ dist/
 playwright-report/
 test-results/
 .DS_Store
+/libraries/legendary_library.json
+/libraries/gog_library.json
+/libraries/nile_library.json

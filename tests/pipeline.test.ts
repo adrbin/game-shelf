@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CachedHttp } from '../src/http.js';
@@ -37,11 +37,25 @@ test('all export formats import identity only and reject invalid data', () => {
   assert.equal(safeUrl('http://example.com'), undefined);
 });
 
-test('real exports retain every source identity through grouping', async () => {
+test('active exports retain every source identity through grouping', async () => {
   const entries = await readLibraries('libraries');
   const groups = groupEntries(entries, {});
   assert.ok(entries.length > 0);
   assert.deepEqual(groups.flatMap(g => g.entries.map(e => e.key)).sort(), entries.map(e => e.key).sort());
+});
+
+test('local exports take precedence over examples independently for each store', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'game-libraries-test-'));
+  try {
+    await writeFile(join(directory, 'gog_library.example.json'), JSON.stringify({ games: [{ app_name: 'demo', title: 'Demo' }] }));
+    await writeFile(join(directory, 'nile_library.example.json'), JSON.stringify({ library: [{ app_name: 'sample', title: 'Sample' }] }));
+    await writeFile(join(directory, 'gog_library.json'), JSON.stringify({ games: [{ app_name: 'local', title: 'Local' }] }));
+    assert.deepEqual((await readLibraries(directory)).map(entry => entry.key), ['gog:local', 'nile:sample']);
+    await writeFile(join(directory, 'gog_library.json'), '{');
+    await assert.rejects(readLibraries(directory), /Invalid JSON in gog_library\.json/);
+    await rm(join(directory, 'gog_library.json'));
+    assert.deepEqual((await readLibraries(directory)).map(entry => entry.key), ['gog:demo', 'nile:sample']);
+  } finally { await rm(directory, { recursive: true, force: true }); }
 });
 
 test('normalization merges clear cross-store matches and preserves ambiguous editions', () => {

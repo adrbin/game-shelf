@@ -1,0 +1,6 @@
+{
+  "games": [
+    { "app_name": "example-gog-001", "title": "Cyberpunk 2077" },
+    { "app_name": "example-gog-002", "title": "The Witcher 3: Wild Hunt" }
+  ]
+}
