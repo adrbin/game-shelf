@@ -185,3 +185,26 @@ test('combined filters exclude unknown values only when relevant and sort unknow
   assert.deepEqual(sortGames(games, 'reviews-asc').map(g => g.id), ['1', '3', '2']);
   assert.deepEqual(sortGames(games, 'year-asc').map(g => g.id), ['3', '1', '2']);
 });
+
+test('age limits respect restrictive ratings and never treat bans as age zero', () => {
+  const parsed = parseRatings({
+    dejus: { rating: '18', required_age: '18' },
+    steam_germany: { rating: 'BANNED', required_age: '0', rating_generated: '1' },
+  });
+  assert.equal(parsed[1].minimumAge, undefined);
+  const games = [
+    game('1', 'Banned 18+', { ratings: parsed }),
+    game('2', 'Mixed', { ratings: [
+      { system: 'USK', value: '6', minimumAge: 6 },
+      { system: 'ESRB', value: 'M', minimumAge: 17 },
+    ] }),
+    game('3', 'Family', { ratings: [{ system: 'PEGI', value: '3', minimumAge: 3 }] }),
+    game('4', 'Unknown', { ratings: [{ system: 'CERO', value: 'A' }] }),
+    game('5', 'Legacy ban', { ratings: [{ system: 'STEAM_GERMANY', value: 'BANNED', minimumAge: 0 }] }),
+  ];
+  assert.deepEqual(filterGames(games, { ...defaultFilters(), maxAge: '6' }).map(g => g.id), ['3']);
+  assert.deepEqual(filterGames(games, { ...defaultFilters(), ratingSystem: 'USK', maxAge: '6' }).map(g => g.id), ['2']);
+  assert.deepEqual(filterGames(games, { ...defaultFilters(), ratingSystem: 'DEJUS', maxAge: '18' }).map(g => g.id), []);
+  assert.deepEqual(filterGames(games, { ...defaultFilters(), ratingSystem: 'DEJUS' }).map(g => g.id), ['1']);
+  assert.equal(parseRatings({ dejus: { rating: '18', required_age: '0' } })[0].minimumAge, 18);
+});

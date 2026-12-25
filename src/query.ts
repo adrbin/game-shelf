@@ -1,4 +1,5 @@
 import type { Game, Store } from './types.js';
+import { isBannedRating, ratingMinimumAge } from './ratings.js';
 
 export interface Filters {
   search: string;
@@ -32,8 +33,17 @@ export function filterGames(games: Game[], filters: Filters): Game[] {
     if (filters.platform === 'deck-verified' && game.deck !== 'verified') return false;
     if (filters.platform === 'deck-playable' && game.deck !== 'playable' && game.deck !== 'verified') return false;
     if (filters.ratingSystem || filters.maxAge) {
-      if (!game.ratings?.some(r => (!filters.ratingSystem || r.system === filters.ratingSystem) &&
-        (!filters.maxAge || (r.minimumAge !== undefined && r.minimumAge <= Number(filters.maxAge))))) return false;
+      const ratings = game.ratings ?? [];
+      const matching = filters.ratingSystem ? ratings.filter(r => r.system === filters.ratingSystem) : ratings;
+      if (!matching.length) return false;
+      if (filters.maxAge) {
+        // A ban is never suitable for an age-limited result, even if another
+        // system supplies a lower rating. With all systems selected, use the
+        // highest known age rather than accepting any low rating.
+        if (ratings.some(isBannedRating)) return false;
+        const ages = matching.map(ratingMinimumAge).filter((age): age is number => age !== undefined);
+        if (!ages.length || Math.max(...ages) > Number(filters.maxAge)) return false;
+      }
     }
     const year = game.releaseDate ? Number(game.releaseDate.slice(0, 4)) : undefined;
     if (filters.yearFrom && (year === undefined || year < Number(filters.yearFrom))) return false;

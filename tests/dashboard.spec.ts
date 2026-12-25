@@ -33,3 +33,32 @@ test('store filters work on desktop and mobile', async ({ page, isMobile }) => {
   await page.getByRole('button', { name: 'Remove GOG filter' }).click();
   await expect(page.getByRole('button', { name: 'Remove GOG filter' })).toHaveCount(0);
 });
+
+test('age limit excludes conflicting adult and banned ratings', async ({ page, isMobile }) => {
+  const games = [
+    { id: '1', title: 'Banned 18+', stores: [], ratings: [
+      { system: 'DEJUS', value: '18', minimumAge: 18 },
+      { system: 'STEAM_GERMANY', value: 'BANNED', minimumAge: 0 },
+    ] },
+    { id: '2', title: 'Mixed ratings', stores: [], ratings: [
+      { system: 'USK', value: '6', minimumAge: 6 },
+      { system: 'ESRB', value: 'M', minimumAge: 17 },
+    ] },
+    { id: '3', title: 'Family game', stores: [], ratings: [{ system: 'PEGI', value: '3', minimumAge: 3 }] },
+  ];
+  await page.route('**/', async route => {
+    const response = await route.fetch();
+    const html = await response.text();
+    await route.fulfill({ response, body: html.replace(
+      /(<script id="game-data" type="application\/json">)[\s\S]*?(<\/script>)/,
+      (_, start: string, end: string) => start + JSON.stringify(games) + end,
+    ) });
+  });
+  await page.goto('/');
+  await expect(page.locator('.game-card')).toHaveCount(3);
+  if (isMobile) await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  await page.getByLabel('Maximum age rating').selectOption('6');
+  if (isMobile) await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('.game-card')).toHaveCount(1);
+  await expect(page.locator('.card-title')).toHaveText('Family game');
+});

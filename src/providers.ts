@@ -1,6 +1,7 @@
 import { safeUrl } from './importer.js';
 import { fetchEpic } from './epic.js';
 import { normalizeTitle, type GameGroup } from './normalize.js';
+import { ratingMinimumAge } from './ratings.js';
 import type { CachedHttp } from './http.js';
 import type { DeckStatus, Game, GameMetadata, Overrides, Platforms, Rating, StoreEntry } from './types.js';
 
@@ -30,18 +31,16 @@ export function plainText(value: unknown): string | undefined {
 
 export function parseRatings(value: unknown): Rating[] {
   const ratings: Rating[] = [];
-  const esrbAges: Record<string, number> = { e: 0, e10: 10, 'e10+': 10, t: 13, m: 17, ao: 18 };
   for (const [system, raw] of Object.entries(object(value))) {
     const row = object(raw);
     const rating = string(row.rating);
     if (!rating) continue;
     const suppliedAge = string(row.required_age);
-    const age = suppliedAge && /^\d+$/.test(suppliedAge) ? Number(suppliedAge)
-      : system === 'esrb' ? esrbAges[rating.toLowerCase()]
-      : ['pegi', 'usk'].includes(system) && /^\d+$/.test(rating) ? Number(rating) : undefined;
-    ratings.push({ system: system.toUpperCase(), value: rating.toUpperCase(),
-      minimumAge: age !== undefined && age <= 21 ? age : undefined,
-      descriptors: plainText(row.descriptors), generated: row.rating_generated === '1' || row.rating_generated === true });
+    const parsed: Rating = { system: system.toUpperCase(), value: rating.toUpperCase(),
+      minimumAge: suppliedAge && /^\d+$/.test(suppliedAge) ? Number(suppliedAge) : undefined,
+      descriptors: plainText(row.descriptors), generated: row.rating_generated === '1' || row.rating_generated === true };
+    parsed.minimumAge = ratingMinimumAge(parsed);
+    ratings.push(parsed);
   }
   return ratings.sort((a, b) => a.system.localeCompare(b.system));
 }
